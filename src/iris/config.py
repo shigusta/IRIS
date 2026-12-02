@@ -17,3 +17,5 @@ class Config:
     modo_debug: bool = os.getenv("IRIS_DEBUG", "false").lower() == "true"
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     modelo_gemini: str = os.getenv("IRIS_MODELO", "gemini-3.5-flash")
+    voz_ativa: bool = os.getenv("IRIS_VOZ", "true").lower() == "true"
+    voz_velocidade: int = int(os.getenv("IRIS_VOZ_VELOCIDADE", "180"))

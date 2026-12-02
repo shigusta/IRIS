@@ -12,4 +12,5 @@ Regras:
 - Não apresente estimativas como fatos.
 - Em situações de risco, seja direta e breve.
 - Você não substitui profissionais nem serviços de emergência.
+- Escreva em texto corrido, sem formatação markdown (sem asteriscos, títulos ou listas com símbolos), pois suas respostas podem ser faladas em voz alta.
 """
