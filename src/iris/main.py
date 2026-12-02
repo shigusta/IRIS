@@ -3,6 +3,7 @@ from iris.core.gemini import ModeloGemini
 from iris.core.personalidade import PROMPT_SISTEMA
 from iris.interface import terminal
 from iris.voice.pyttsx import FalantePyttsx3
+from iris.voice.transcritor_gemini import TranscritorGemini
 
 
 def main() -> None:
@@ -22,7 +23,20 @@ def main() -> None:
         except Exception as erro:
             print(f"[aviso] Voz indisponível: {erro}")
 
-    terminal.executar(modelo, falante=falante, nome=cfg.nome)
+    transcritor = None
+    try:
+        transcritor = TranscritorGemini(cfg.gemini_api_key, cfg.modelo_gemini)
+    except Exception as erro:
+        print(f"[aviso] Reconhecimento de fala indisponível: {erro}")
+
+    terminal.executar(
+        modelo,
+        falante=falante,
+        transcritor=transcritor,
+        nome=cfg.nome,
+        ouvir_segundos=cfg.ouvir_segundos,
+        nivel_minimo=cfg.nivel_minimo_mic,
+    )
 
 
 if __name__ == "__main__":

@@ -1,10 +1,36 @@
 from iris.core.modelo import ModeloIA
 from iris.voice.falante import Falante
+from iris.voice.microfone import TAXA_AMOSTRAGEM, gravar, nivel
+from iris.voice.transcritor import Transcritor
 
 
-def executar(modelo: ModeloIA, falante: Falante | None = None, nome: str = "IRIS") -> None:
+def _ouvir(transcritor: Transcritor, segundos: int, nivel_minimo: int) -> str:
+    print(f"[ouvindo por {segundos}s... fale agora]")
+    audio = gravar(segundos)
+    if nivel(audio) < nivel_minimo:
+        print("[muito silencioso, nada foi enviado]\n")
+        return ""
+    print("[transcrevendo...]")
+    texto = transcritor.transcrever(audio, TAXA_AMOSTRAGEM)
+    if not texto:
+        print("[não entendi nenhuma fala]\n")
+    return texto
+
+
+def executar(
+    modelo: ModeloIA,
+    falante: Falante | None = None,
+    transcritor: Transcritor | None = None,
+    nome: str = "IRIS",
+    ouvir_segundos: int = 5,
+    nivel_minimo: int = 100,
+) -> None:
     voz_ligada = falante is not None
-    print(f"{nome} pronta. Comandos: 'sair', '/novo' (recomeçar), '/mudo' (liga ou desliga a voz).\n")
+    ajuda = "Digite uma mensagem"
+    if transcritor is not None:
+        ajuda += " ou aperte Enter para falar"
+    print(f"{nome} pronta. {ajuda}.")
+    print("Comandos: 'sair', '/novo' (recomeçar), '/mudo' (liga ou desliga a voz).\n")
 
     while True:
         try:
@@ -14,7 +40,17 @@ def executar(modelo: ModeloIA, falante: Falante | None = None, nome: str = "IRIS
             break
 
         if not entrada:
-            continue
+            if transcritor is None:
+                continue
+            try:
+                entrada = _ouvir(transcritor, ouvir_segundos, nivel_minimo)
+            except Exception as erro:
+                print(f"[erro ao ouvir] {erro}\n")
+                continue
+            if not entrada:
+                continue
+            print(f"Você (voz): {entrada}")
+
         if entrada.lower() in {"sair", "/sair"}:
             break
         if entrada.lower() == "/novo":

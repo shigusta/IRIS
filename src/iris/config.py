@@ -19,3 +19,5 @@ class Config:
     modelo_gemini: str = os.getenv("IRIS_MODELO", "gemini-3.5-flash")
     voz_ativa: bool = os.getenv("IRIS_VOZ", "true").lower() == "true"
     voz_velocidade: int = int(os.getenv("IRIS_VOZ_VELOCIDADE", "180"))
+    ouvir_segundos: int = int(os.getenv("IRIS_OUVIR_SEGUNDOS", "5"))
+    nivel_minimo_mic: int = int(os.getenv("IRIS_NIVEL_MINIMO", "100"))
