@@ -14,8 +14,9 @@ httpcore2==2.17.0
 httpx2==2.17.0
 idna==3.20
 iniconfig==2.3.1
--e git+https://github.com/shigusta/IRIS.git@33c093471f5a6075941210d1636087f2cfa01010#egg=iris
+-e git+https://github.com/shigusta/IRIS.git@75610a166b0b665a42941051b9ea8419688d1cf3#egg=iris
 numpy==2.5.5
+opencv-python==5.1.0.95
 packaging==26.4
 pluggy==1.7.0
 pyasn1==0.6.5
