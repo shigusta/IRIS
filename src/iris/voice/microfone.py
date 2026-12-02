@@ -1,4 +1,5 @@
 import wave
+import io
 from pathlib import Path
 
 import numpy as np
@@ -25,3 +26,14 @@ def salvar_wav(audio: np.ndarray, caminho: Path, taxa: int = TAXA_AMOSTRAGEM) ->
         arquivo.setsampwidth(2)  # 16 bits
         arquivo.setframerate(taxa)
         arquivo.writeframes(audio.tobytes())
+
+
+def para_wav_bytes(audio: np.ndarray, taxa: int = TAXA_AMOSTRAGEM) -> bytes:
+    """Converte o áudio para WAV em memória, sem gravar arquivo no disco."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as arquivo:
+        arquivo.setnchannels(1)
+        arquivo.setsampwidth(2)
+        arquivo.setframerate(taxa)
+        arquivo.writeframes(audio.tobytes())
+    return buffer.getvalue()
