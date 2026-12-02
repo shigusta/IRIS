@@ -1,7 +1,7 @@
 import numpy as np
-from google import genai
 from google.genai import types
 
+from iris.core.cliente import criar_cliente
 from iris.core.tentativas import com_reserva
 from iris.voice.microfone import para_wav_bytes
 from iris.voice.transcritor import Transcritor
@@ -14,10 +14,10 @@ PROMPT = (
 
 
 class TranscritorGemini(Transcritor):
-    def __init__(self, api_key: str, modelos: list[str]) -> None:
+    def __init__(self, api_key: str, modelos: list[str], timeout_segundos: float = 15.0) -> None:
         if not api_key:
             raise ValueError("GEMINI_API_KEY não encontrada. Verifique o arquivo .env.")
-        self._client = genai.Client(api_key=api_key)
+        self._client = criar_cliente(api_key, timeout_segundos)
         self._modelos = modelos
 
     def transcrever(self, audio: np.ndarray, taxa: int) -> str:

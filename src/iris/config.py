@@ -22,6 +22,7 @@ class Config:
     voz_velocidade: int = int(os.getenv("IRIS_VOZ_VELOCIDADE", "180"))
     ouvir_segundos: int = int(os.getenv("IRIS_OUVIR_SEGUNDOS", "5"))
     nivel_minimo_mic: int = int(os.getenv("IRIS_NIVEL_MINIMO", "100"))
+    timeout_segundos: float = float(os.getenv("IRIS_TIMEOUT_SEGUNDOS", "15"))
 
     def modelos(self) -> list[str]:
         """Principal primeiro, reserva depois, sem repetir nem aceitar vazio."""

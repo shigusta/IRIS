@@ -1,6 +1,7 @@
 import time
 from pathlib import Path
 
+from iris.core.erros import mensagem_curta
 from iris.core.modelo import ModeloIA
 from iris.core.personalidade import montar_instrucao
 from iris.memory.repositorio import RepositorioMemoria
@@ -87,10 +88,10 @@ def _separar_caminho_e_pergunta(argumento: str) -> tuple[str, str]:
     return partes[0], partes[1] if len(partes) > 1 else ""
 
 
-def _ver(argumento: str, descritor: Descritor | None) -> str:
+def _ver(argumento: str, descritor: Descritor | None, avisar) -> str:
     """Executa o /ver. Devolve a descrição, ou string vazia se algo deu errado."""
     if descritor is None:
-        print("[aviso] Visão indisponível nesta sessão.\n")
+        avisar("Visão indisponível nesta sessão.")
         return ""
     caminho, pergunta = _separar_caminho_e_pergunta(argumento)
     if not caminho:
@@ -99,17 +100,17 @@ def _ver(argumento: str, descritor: Descritor | None) -> str:
     try:
         imagem = preparar_para_envio(Path(caminho))
     except ImagemError as erro:
-        print(f"[erro] {erro}\n")
+        avisar(str(erro), falado="Não consegui abrir a imagem.")
         return ""
-        print("[analisando a imagem...]")
+    print("[analisando a imagem...]")
     inicio = time.perf_counter()
     try:
         resposta = descritor.descrever(imagem, pergunta)
-        print(f"[{time.perf_counter() - inicio:.1f}s]")
-        return resposta
     except Exception as erro:
-        print(f"[erro ao analisar a imagem] {erro}\n")
+        avisar(mensagem_curta(erro))
         return ""
+    print(f"[{time.perf_counter() - inicio:.1f}s]")
+    return resposta
 
 
 def _falar(falante: Falante | None, ativo: bool, texto: str) -> None:
@@ -132,6 +133,12 @@ def executar(
     nivel_minimo: int = 100,
 ) -> None:
     voz_ligada = falante is not None
+
+    def avisar(texto: str, falado: str | None = None) -> None:
+        """Mostra um aviso na tela e também o fala, para não deixar a pessoa em silêncio."""
+        print(f"[{texto}]\n")
+        _falar(falante, voz_ligada, falado or texto)
+
     ajuda = "Digite uma mensagem"
     if transcritor is not None:
         ajuda += " ou aperte Enter para falar"
@@ -151,7 +158,7 @@ def executar(
             try:
                 entrada = _ouvir(transcritor, ouvir_segundos, nivel_minimo)
             except Exception as erro:
-                print(f"[erro ao ouvir] {erro}\n")
+                avisar(mensagem_curta(erro))
                 continue
             if not entrada:
                 continue
@@ -171,7 +178,7 @@ def executar(
                 print(f"[voz {'ligada' if voz_ligada else 'desligada'}]\n")
             continue
         if entrada.lower() == "/ver" or entrada.lower().startswith("/ver "):
-            descricao = _ver(entrada[len("/ver"):], descritor)
+            descricao = _ver(entrada[len("/ver"):], descritor, avisar)
             if descricao:
                 print(f"{nome}: {descricao}\n")
                 _falar(falante, voz_ligada, descricao)
@@ -180,18 +187,20 @@ def executar(
             try:
                 _sincronizar_memoria(modelo, repositorio)
             except Exception as erro:
-                print(f"[erro ao atualizar memória no modelo] {erro}\n")
+                print(f"[erro ao atualizar memória no modelo] {mensagem_curta(erro)}\n")
             continue
         if entrada.startswith("/"):
             print("[comando desconhecido]\n")
             continue
 
+        inicio = time.perf_counter()
         try:
             resposta = modelo.responder(entrada)
         except Exception as erro:
-            print(f"[erro] {erro}\n")
+            avisar(mensagem_curta(erro))
             continue
 
+        print(f"[{time.perf_counter() - inicio:.1f}s]")
         print(f"{nome}: {resposta}\n")
         _falar(falante, voz_ligada, resposta)
 

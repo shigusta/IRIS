@@ -12,6 +12,7 @@ def main() -> None:
     cfg = Config()
     cfg.pasta_dados.mkdir(exist_ok=True)
     modelos = cfg.modelos()
+    limite = cfg.timeout_segundos
 
     if len(modelos) > 1:
         print(f"[modelos] principal: {modelos[0]} | reserva: {modelos[1]}")
@@ -25,6 +26,7 @@ def main() -> None:
         api_key=cfg.gemini_api_key,
         modelos=modelos,
         instrucao_sistema=instrucao,
+        timeout_segundos=limite,
     )
 
     falante = None
@@ -36,13 +38,13 @@ def main() -> None:
 
     transcritor = None
     try:
-        transcritor = TranscritorGemini(cfg.gemini_api_key, modelos)
+        transcritor = TranscritorGemini(cfg.gemini_api_key, modelos, limite)
     except Exception as erro:
         print(f"[aviso] Reconhecimento de fala indisponível: {erro}")
 
     descritor = None
     try:
-        descritor = DescritorGemini(cfg.gemini_api_key, modelos)
+        descritor = DescritorGemini(cfg.gemini_api_key, modelos, limite)
     except Exception as erro:
         print(f"[aviso] Visão indisponível: {erro}")
 
