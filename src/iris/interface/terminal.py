@@ -1,6 +1,11 @@
+import time
+from pathlib import Path
+
 from iris.core.modelo import ModeloIA
 from iris.core.personalidade import montar_instrucao
 from iris.memory.repositorio import RepositorioMemoria
+from iris.vision.descritor import Descritor
+from iris.vision.imagem import ImagemError, preparar_para_envio
 from iris.voice.falante import Falante
 from iris.voice.microfone import TAXA_AMOSTRAGEM, gravar, nivel
 from iris.voice.transcritor import Transcritor
@@ -63,11 +68,65 @@ def _comando_memoria(entrada: str, repositorio: RepositorioMemoria) -> bool:
     return False
 
 
+def _separar_caminho_e_pergunta(argumento: str) -> tuple[str, str]:
+    """Separa '"C:\\pasta com espaço\\foto.jpg" o que é isso?' em (caminho, pergunta).
+
+    Caminhos com espaços precisam estar entre aspas. Arrastar o arquivo para o
+    PowerShell já cola o caminho com aspas.
+    """
+    argumento = argumento.strip()
+    if not argumento:
+        return "", ""
+    if argumento[0] in "\"'":
+        aspa = argumento[0]
+        fim = argumento.find(aspa, 1)
+        if fim == -1:
+            return argumento[1:], ""
+        return argumento[1:fim], argumento[fim + 1:].strip()
+    partes = argumento.split(maxsplit=1)
+    return partes[0], partes[1] if len(partes) > 1 else ""
+
+
+def _ver(argumento: str, descritor: Descritor | None) -> str:
+    """Executa o /ver. Devolve a descrição, ou string vazia se algo deu errado."""
+    if descritor is None:
+        print("[aviso] Visão indisponível nesta sessão.\n")
+        return ""
+    caminho, pergunta = _separar_caminho_e_pergunta(argumento)
+    if not caminho:
+        print('[uso] /ver "C:\\caminho\\foto.jpg" [pergunta opcional]\n')
+        return ""
+    try:
+        imagem = preparar_para_envio(Path(caminho))
+    except ImagemError as erro:
+        print(f"[erro] {erro}\n")
+        return ""
+        print("[analisando a imagem...]")
+    inicio = time.perf_counter()
+    try:
+        resposta = descritor.descrever(imagem, pergunta)
+        print(f"[{time.perf_counter() - inicio:.1f}s]")
+        return resposta
+    except Exception as erro:
+        print(f"[erro ao analisar a imagem] {erro}\n")
+        return ""
+
+
+def _falar(falante: Falante | None, ativo: bool, texto: str) -> None:
+    if falante is None or not ativo:
+        return
+    try:
+        falante.falar(texto)
+    except Exception as erro:
+        print(f"[erro de voz] {erro}\n")
+
+
 def executar(
     modelo: ModeloIA,
     repositorio: RepositorioMemoria,
     falante: Falante | None = None,
     transcritor: Transcritor | None = None,
+    descritor: Descritor | None = None,
     nome: str = "IRIS",
     ouvir_segundos: int = 5,
     nivel_minimo: int = 100,
@@ -77,7 +136,7 @@ def executar(
     if transcritor is not None:
         ajuda += " ou aperte Enter para falar"
     print(f"{nome} pronta. {ajuda}.")
-    print("Comandos: 'sair', '/novo', '/mudo', '/lembrar <texto>', '/memorias', '/esquecer <n|tudo>'.\n")
+    print("Comandos: 'sair', '/novo', '/mudo', '/ver <foto>', '/lembrar <texto>', '/memorias', '/esquecer <n|tudo>'.\n")
 
     while True:
         try:
@@ -111,6 +170,12 @@ def executar(
                 voz_ligada = not voz_ligada
                 print(f"[voz {'ligada' if voz_ligada else 'desligada'}]\n")
             continue
+        if entrada.lower() == "/ver" or entrada.lower().startswith("/ver "):
+            descricao = _ver(entrada[len("/ver"):], descritor)
+            if descricao:
+                print(f"{nome}: {descricao}\n")
+                _falar(falante, voz_ligada, descricao)
+            continue
         if _comando_memoria(entrada, repositorio):
             try:
                 _sincronizar_memoria(modelo, repositorio)
@@ -128,11 +193,6 @@ def executar(
             continue
 
         print(f"{nome}: {resposta}\n")
-
-        if falante is not None and voz_ligada:
-            try:
-                falante.falar(resposta)
-            except Exception as erro:
-                print(f"[erro de voz] {erro}\n")
+        _falar(falante, voz_ligada, resposta)
 
     print(f"{nome}: Até logo.")

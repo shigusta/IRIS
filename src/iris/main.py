@@ -3,6 +3,7 @@ from iris.core.gemini import ModeloGemini
 from iris.core.personalidade import montar_instrucao
 from iris.interface import terminal
 from iris.memory.repositorio import RepositorioMemoria
+from iris.vision.descritor_gemini import DescritorGemini
 from iris.voice.pyttsx import FalantePyttsx3
 from iris.voice.transcritor_gemini import TranscritorGemini
 
@@ -33,11 +34,18 @@ def main() -> None:
     except Exception as erro:
         print(f"[aviso] Reconhecimento de fala indisponível: {erro}")
 
+    descritor = None
+    try:
+        descritor = DescritorGemini(cfg.gemini_api_key, cfg.modelo_gemini)
+    except Exception as erro:
+        print(f"[aviso] Visão indisponível: {erro}")
+
     terminal.executar(
         modelo,
         repositorio,
         falante=falante,
         transcritor=transcritor,
+        descritor=descritor,
         nome=cfg.nome,
         ouvir_segundos=cfg.ouvir_segundos,
         nivel_minimo=cfg.nivel_minimo_mic,
