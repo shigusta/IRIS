@@ -17,7 +17,16 @@ class Config:
     modo_debug: bool = os.getenv("IRIS_DEBUG", "false").lower() == "true"
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     modelo_gemini: str = os.getenv("IRIS_MODELO", "gemini-3.5-flash")
+    modelo_reserva: str = os.getenv("IRIS_MODELO_RESERVA", "gemini-3.5-flash")
     voz_ativa: bool = os.getenv("IRIS_VOZ", "true").lower() == "true"
     voz_velocidade: int = int(os.getenv("IRIS_VOZ_VELOCIDADE", "180"))
     ouvir_segundos: int = int(os.getenv("IRIS_OUVIR_SEGUNDOS", "5"))
     nivel_minimo_mic: int = int(os.getenv("IRIS_NIVEL_MINIMO", "100"))
+
+    def modelos(self) -> list[str]:
+        """Principal primeiro, reserva depois, sem repetir nem aceitar vazio."""
+        lista = []
+        for modelo in (self.modelo_gemini, self.modelo_reserva):
+            if modelo and modelo not in lista:
+                lista.append(modelo)
+        return lista

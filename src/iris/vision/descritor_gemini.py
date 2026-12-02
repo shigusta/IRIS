@@ -1,6 +1,7 @@
 from google import genai
 from google.genai import types
 
+from iris.core.tentativas import com_reserva
 from iris.vision.descritor import Descritor
 from iris.vision.modos import DETALHADO, GERAL, PERGUNTA, detectar_modo
 
@@ -44,11 +45,11 @@ PEDIDO_PADRAO = "Descreva o essencial desta imagem."
 
 
 class DescritorGemini(Descritor):
-    def __init__(self, api_key: str, nome_modelo: str) -> None:
+    def __init__(self, api_key: str, modelos: list[str]) -> None:
         if not api_key:
             raise ValueError("GEMINI_API_KEY não encontrada. Verifique o arquivo .env.")
         self._client = genai.Client(api_key=api_key)
-        self._nome_modelo = nome_modelo
+        self._modelos = modelos
         self._configs = {
             modo: types.GenerateContentConfig(system_instruction=instrucao)
             for modo, instrucao in INSTRUCAO_POR_MODO.items()
@@ -57,12 +58,15 @@ class DescritorGemini(Descritor):
     def descrever(self, imagem_jpg: bytes, pergunta: str = "") -> str:
         modo = detectar_modo(pergunta)
         pedido = pergunta.strip() or PEDIDO_PADRAO
-        resposta = self._client.models.generate_content(
-            model=self._nome_modelo,
-            contents=[
-                types.Part.from_bytes(data=imagem_jpg, mime_type="image/jpeg"),
-                pedido,
-            ],
-            config=self._configs[modo],
+        resposta = com_reserva(
+            lambda modelo: self._client.models.generate_content(
+                model=modelo,
+                contents=[
+                    types.Part.from_bytes(data=imagem_jpg, mime_type="image/jpeg"),
+                    pedido,
+                ],
+                config=self._configs[modo],
+            ),
+            self._modelos,
         )
         return (resposta.text or "").strip()

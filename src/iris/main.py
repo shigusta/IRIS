@@ -11,13 +11,19 @@ from iris.voice.transcritor_gemini import TranscritorGemini
 def main() -> None:
     cfg = Config()
     cfg.pasta_dados.mkdir(exist_ok=True)
+    modelos = cfg.modelos()
+
+    if len(modelos) > 1:
+        print(f"[modelos] principal: {modelos[0]} | reserva: {modelos[1]}")
+    else:
+        print(f"[modelos] principal: {modelos[0]} | sem reserva configurada")
 
     repositorio = RepositorioMemoria(cfg.pasta_dados / "iris.db")
     instrucao = montar_instrucao([m.texto for m in repositorio.listar()])
 
     modelo = ModeloGemini(
         api_key=cfg.gemini_api_key,
-        nome_modelo=cfg.modelo_gemini,
+        modelos=modelos,
         instrucao_sistema=instrucao,
     )
 
@@ -30,13 +36,13 @@ def main() -> None:
 
     transcritor = None
     try:
-        transcritor = TranscritorGemini(cfg.gemini_api_key, cfg.modelo_gemini)
+        transcritor = TranscritorGemini(cfg.gemini_api_key, modelos)
     except Exception as erro:
         print(f"[aviso] Reconhecimento de fala indisponível: {erro}")
 
     descritor = None
     try:
-        descritor = DescritorGemini(cfg.gemini_api_key, cfg.modelo_gemini)
+        descritor = DescritorGemini(cfg.gemini_api_key, modelos)
     except Exception as erro:
         print(f"[aviso] Visão indisponível: {erro}")
 
