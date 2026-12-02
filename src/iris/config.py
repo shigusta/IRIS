@@ -15,3 +15,5 @@ class Config:
     idioma: str = "pt-BR"
     pasta_dados: Path = RAIZ / "data"
     modo_debug: bool = os.getenv("IRIS_DEBUG", "false").lower() == "true"
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    modelo_gemini: str = os.getenv("IRIS_MODELO", "gemini-3.5-flash")
