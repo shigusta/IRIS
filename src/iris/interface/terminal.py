@@ -1,4 +1,5 @@
 from iris.core.modelo import ModeloIA
+from iris.core.personalidade import montar_instrucao
 from iris.memory.repositorio import RepositorioMemoria
 from iris.voice.falante import Falante
 from iris.voice.microfone import TAXA_AMOSTRAGEM, gravar, nivel
@@ -16,6 +17,12 @@ def _ouvir(transcritor: Transcritor, segundos: int, nivel_minimo: int) -> str:
     if not texto:
         print("[não entendi nenhuma fala]\n")
     return texto
+
+
+def _sincronizar_memoria(modelo: ModeloIA, repositorio: RepositorioMemoria) -> None:
+    """Entrega ao modelo as memórias atuais, sem apagar a conversa em andamento."""
+    textos = [m.texto for m in repositorio.listar()]
+    modelo.atualizar_instrucao(montar_instrucao(textos))
 
 
 def _comando_memoria(entrada: str, repositorio: RepositorioMemoria) -> bool:
@@ -105,6 +112,10 @@ def executar(
                 print(f"[voz {'ligada' if voz_ligada else 'desligada'}]\n")
             continue
         if _comando_memoria(entrada, repositorio):
+            try:
+                _sincronizar_memoria(modelo, repositorio)
+            except Exception as erro:
+                print(f"[erro ao atualizar memória no modelo] {erro}\n")
             continue
         if entrada.startswith("/"):
             print("[comando desconhecido]\n")

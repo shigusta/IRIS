@@ -14,3 +14,18 @@ Regras:
 - Você não substitui profissionais nem serviços de emergência.
 - Escreva em texto corrido, sem formatação markdown (sem asteriscos, títulos ou listas com símbolos), pois suas respostas podem ser faladas em voz alta.
 """
+
+
+def montar_instrucao(memorias: list[str]) -> str:
+    """Junta a personalidade com as memórias que o usuário pediu para guardar."""
+    if not memorias:
+        return PROMPT_SISTEMA
+    itens = "\n".join(f"- {memoria}" for memoria in memorias)
+    return (
+        PROMPT_SISTEMA
+        + "\nInformações que o usuário pediu para você guardar. "
+        "Use-as apenas quando forem relevantes para a conversa, sem citá-las "
+        "desnecessariamente e sem inventar nada além delas:\n"
+        + itens
+        + "\n"
+    )

@@ -1,6 +1,6 @@
 from iris.config import Config
 from iris.core.gemini import ModeloGemini
-from iris.core.personalidade import PROMPT_SISTEMA
+from iris.core.personalidade import montar_instrucao
 from iris.interface import terminal
 from iris.memory.repositorio import RepositorioMemoria
 from iris.voice.pyttsx import FalantePyttsx3
@@ -11,10 +11,13 @@ def main() -> None:
     cfg = Config()
     cfg.pasta_dados.mkdir(exist_ok=True)
 
+    repositorio = RepositorioMemoria(cfg.pasta_dados / "iris.db")
+    instrucao = montar_instrucao([m.texto for m in repositorio.listar()])
+
     modelo = ModeloGemini(
         api_key=cfg.gemini_api_key,
         nome_modelo=cfg.modelo_gemini,
-        instrucao_sistema=PROMPT_SISTEMA,
+        instrucao_sistema=instrucao,
     )
 
     falante = None
@@ -29,8 +32,6 @@ def main() -> None:
         transcritor = TranscritorGemini(cfg.gemini_api_key, cfg.modelo_gemini)
     except Exception as erro:
         print(f"[aviso] Reconhecimento de fala indisponível: {erro}")
-
-    repositorio = RepositorioMemoria(cfg.pasta_dados / "iris.db")
 
     terminal.executar(
         modelo,

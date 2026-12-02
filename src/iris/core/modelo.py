@@ -10,4 +10,8 @@ class ModeloIA(ABC):
 
     @abstractmethod
     def reiniciar(self) -> None:
-        """Apaga o histórico da conversa atual."""
+        """Apaga o histórico da conversa atual, mantendo as instruções."""
+
+    @abstractmethod
+    def atualizar_instrucao(self, instrucao: str) -> None:
+        """Troca as instruções do sistema preservando o histórico da conversa."""

@@ -61,4 +61,5 @@ class RepositorioMemoria:
     def apagar_tudo(self) -> int:
         with closing(self._conectar()) as con, con:
             cursor = con.execute("DELETE FROM memorias")
+            con.execute("DELETE FROM sqlite_sequence WHERE name = 'memorias'")
             return cursor.rowcount

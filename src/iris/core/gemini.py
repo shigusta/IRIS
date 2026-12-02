@@ -13,8 +13,12 @@ class ModeloGemini(ModeloIA):
         self._config = types.GenerateContentConfig(system_instruction=instrucao_sistema)
         self._chat = self._criar_chat()
 
-    def _criar_chat(self):
-        return self._client.chats.create(model=self._nome_modelo, config=self._config)
+    def _criar_chat(self, historico=None):
+        return self._client.chats.create(
+            model=self._nome_modelo,
+            config=self._config,
+            history=historico,
+        )
 
     def responder(self, texto: str) -> str:
         resposta = self._chat.send_message(texto)
@@ -22,3 +26,8 @@ class ModeloGemini(ModeloIA):
 
     def reiniciar(self) -> None:
         self._chat = self._criar_chat()
+
+    def atualizar_instrucao(self, instrucao: str) -> None:
+        historico = self._chat.get_history()
+        self._config = types.GenerateContentConfig(system_instruction=instrucao)
+        self._chat = self._criar_chat(historico)
