@@ -1,4 +1,5 @@
 from iris.core.modelo import ModeloIA
+from iris.memory.repositorio import RepositorioMemoria
 from iris.voice.falante import Falante
 from iris.voice.microfone import TAXA_AMOSTRAGEM, gravar, nivel
 from iris.voice.transcritor import Transcritor
@@ -17,8 +18,47 @@ def _ouvir(transcritor: Transcritor, segundos: int, nivel_minimo: int) -> str:
     return texto
 
 
+def _comando_memoria(entrada: str, repositorio: RepositorioMemoria) -> bool:
+    """Trata os comandos de memória. Devolve True se a entrada era um desses comandos."""
+    minusculo = entrada.lower()
+
+    if minusculo.startswith("/lembrar"):
+        texto = entrada[len("/lembrar"):].strip()
+        if not texto:
+            print("[uso] /lembrar <o que você quer que eu guarde>\n")
+        else:
+            memoria = repositorio.adicionar(texto)
+            print(f"[memória #{memoria.id} guardada]\n")
+        return True
+
+    if minusculo in {"/memorias", "/memoria"}:
+        memorias = repositorio.listar()
+        if not memorias:
+            print("[nenhuma memória guardada]\n")
+        else:
+            for m in memorias:
+                print(f"  #{m.id} ({m.criada_em}) {m.texto}")
+            print()
+        return True
+
+    if minusculo.startswith("/esquecer"):
+        argumento = entrada[len("/esquecer"):].strip().lower()
+        if argumento == "tudo":
+            total = repositorio.apagar_tudo()
+            print(f"[{total} memória(s) apagada(s)]\n")
+        elif argumento.isdigit():
+            apagou = repositorio.apagar(int(argumento))
+            print(f"[memória #{argumento} {'apagada' if apagou else 'não encontrada'}]\n")
+        else:
+            print("[uso] /esquecer <número>  ou  /esquecer tudo\n")
+        return True
+
+    return False
+
+
 def executar(
     modelo: ModeloIA,
+    repositorio: RepositorioMemoria,
     falante: Falante | None = None,
     transcritor: Transcritor | None = None,
     nome: str = "IRIS",
@@ -30,7 +70,7 @@ def executar(
     if transcritor is not None:
         ajuda += " ou aperte Enter para falar"
     print(f"{nome} pronta. {ajuda}.")
-    print("Comandos: 'sair', '/novo' (recomeçar), '/mudo' (liga ou desliga a voz).\n")
+    print("Comandos: 'sair', '/novo', '/mudo', '/lembrar <texto>', '/memorias', '/esquecer <n|tudo>'.\n")
 
     while True:
         try:
@@ -63,6 +103,11 @@ def executar(
             else:
                 voz_ligada = not voz_ligada
                 print(f"[voz {'ligada' if voz_ligada else 'desligada'}]\n")
+            continue
+        if _comando_memoria(entrada, repositorio):
+            continue
+        if entrada.startswith("/"):
+            print("[comando desconhecido]\n")
             continue
 
         try:
